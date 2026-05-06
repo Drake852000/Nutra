@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../product/screens/product_screen.dart';
-
+import '../../profile/screens/profile_screen.dart';
+import '../../cart/screens/cart_screen.dart'; // ✅ NUEVO IMPORT
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -12,10 +13,27 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text("Nutra"),
         actions: [
+          // 🛒 BOTÓN CARRITO (FUNCIONANDO)
           IconButton(
             icon: const Icon(Icons.shopping_cart_outlined),
-            onPressed: () {},
-          )
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const CartScreen()),
+              );
+            },
+          ),
+
+          // 👤 BOTÓN PERFIL
+          IconButton(
+            icon: const Icon(Icons.person),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const ProfileScreen()),
+              );
+            },
+          ),
         ],
       ),
       body: Column(
@@ -26,12 +44,10 @@ class HomeScreen extends StatelessWidget {
           Expanded(
             child: ListView(
               padding: const EdgeInsets.all(12),
-              children: const [
-                _SectionTitle(title: "Recomendado para ti"),
-                SizedBox(height: 10),
-                _MockFoodCard(),
-                _MockFoodCard(),
-                _MockFoodCard(),
+              children: [
+                const _SectionTitle(title: "Recomendado para ti"),
+                const SizedBox(height: 10),
+                ..._mockFoods.map((food) => _MockFoodCard(food: food)).toList(),
               ],
             ),
           ),
@@ -40,6 +56,39 @@ class HomeScreen extends StatelessWidget {
     );
   }
 }
+
+//
+// 🔹 DATA SIMULADA CON IMÁGENES
+//
+final List<Map<String, String>> _mockFoods = [
+  {
+    "name": "Bowl Fit de Pollo",
+    "calories": "450 kcal",
+    "protein": "35g",
+    "carbs": "20g",
+    "fats": "10g",
+    "price": "S/ 18.90",
+    "image": "assets/images/bowl_pollo.jpg",
+  },
+  {
+    "name": "Ensalada de Atún",
+    "calories": "320 kcal",
+    "protein": "28g",
+    "carbs": "12g",
+    "fats": "8g",
+    "price": "S/ 16.50",
+    "image": "assets/images/ensalada_atun.jpg",
+  },
+  {
+    "name": "Bowl Vegano",
+    "calories": "400 kcal",
+    "protein": "20g",
+    "carbs": "40g",
+    "fats": "12g",
+    "price": "S/ 17.00",
+    "image": "assets/images/bowl_vegano.jpg",
+  },
+];
 
 //
 // 🔍 Buscador
@@ -81,7 +130,7 @@ Widget _buildGoals() {
 }
 
 //
-// 🧩 Chip de objetivo
+// 🧩 Chip
 //
 class _GoalChip extends StatelessWidget {
   final String label;
@@ -103,7 +152,7 @@ class _GoalChip extends StatelessWidget {
 }
 
 //
-// 🏷️ Título de sección
+// 🏷️ Título
 //
 class _SectionTitle extends StatelessWidget {
   final String title;
@@ -112,18 +161,17 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      title,
-      style: Theme.of(context).textTheme.titleLarge,
-    );
+    return Text(title, style: Theme.of(context).textTheme.titleLarge);
   }
 }
 
 //
-// 🍱 Card temporal (mock)
+// 🍱 Card con imagen
 //
 class _MockFoodCard extends StatelessWidget {
-  const _MockFoodCard();
+  final Map<String, String> food;
+
+  const _MockFoodCard({required this.food});
 
   @override
   Widget build(BuildContext context) {
@@ -131,9 +179,7 @@ class _MockFoodCard extends StatelessWidget {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (context) => const ProductScreen(),
-          ),
+          MaterialPageRoute(builder: (context) => ProductScreen(food: food)),
         );
       },
       child: Card(
@@ -142,31 +188,32 @@ class _MockFoodCard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.asset(
+                  food["image"]!,
+                  width: 80,
+                  height: 80,
+                  fit: BoxFit.cover,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
+                  children: [
                     Text(
-                      "Bowl Fit de Pollo",
-                      style: TextStyle(fontWeight: FontWeight.bold),
+                      food["name"]!,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
-                    SizedBox(height: 5),
-                    Text("🔥 450 kcal"),
+                    const SizedBox(height: 5),
+                    Text("🔥 ${food["calories"]}"),
                     Text(
-                      "💪 35g proteína",
-                      style: TextStyle(color: Colors.green),
+                      "💪 ${food["protein"]} proteína",
+                      style: const TextStyle(color: Colors.green),
                     ),
-                    SizedBox(height: 5),
-                    Text("S/ 18.90"),
+                    const SizedBox(height: 5),
+                    Text(food["price"]!),
                   ],
                 ),
               ),

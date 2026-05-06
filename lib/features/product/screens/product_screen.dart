@@ -1,44 +1,42 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../cart/screens/cart_screen.dart'; // ✅ IMPORT
 
 class ProductScreen extends StatelessWidget {
-  const ProductScreen({super.key});
+  final Map<String, String> food;
+
+  const ProductScreen({super.key, required this.food});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Detalle"),
-      ),
+      appBar: AppBar(title: const Text("Detalle")),
       body: Column(
         children: [
-          // 🍱 Imagen
-          _buildImage(),
+          // 🔥 Imagen dinámica
+          _buildImage(food["image"]!),
 
-          // 📄 Contenido
           Expanded(
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: const BoxDecoration(
                 color: AppColors.background,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(20),
-                ),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
               ),
               child: ListView(
-                children: const [
-                  _TitleSection(),
-                  SizedBox(height: 10),
-                  _MacroSection(),
-                  SizedBox(height: 10),
-                  _BenefitsSection(),
+                children: [
+                  _TitleSection(food: food),
+                  const SizedBox(height: 10),
+                  _MacroSection(food: food),
+                  const SizedBox(height: 10),
+                  const _BenefitsSection(),
                 ],
               ),
             ),
           ),
 
-          // 🛒 Botón inferior
-          _AddToCartButton(),
+          // 🔥 BOTÓN CON LÓGICA
+          _AddToCartButton(food: food),
         ],
       ),
     );
@@ -46,16 +44,27 @@ class ProductScreen extends StatelessWidget {
 }
 
 //
-// 🍱 Imagen
+// 🍱 Imagen dinámica con overlay
 //
-Widget _buildImage() {
-  return Container(
-    height: 220,
-    width: double.infinity,
-    color: Colors.grey,
-    child: const Center(
-      child: Icon(Icons.fastfood, size: 80, color: Colors.white),
-    ),
+Widget _buildImage(String imagePath) {
+  return Stack(
+    children: [
+      SizedBox(
+        height: 220,
+        width: double.infinity,
+        child: Image.asset(imagePath, fit: BoxFit.cover),
+      ),
+      Container(
+        height: 220,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Colors.black.withOpacity(0.3), Colors.transparent],
+            begin: Alignment.bottomCenter,
+            end: Alignment.topCenter,
+          ),
+        ),
+      ),
+    ],
   );
 }
 
@@ -63,21 +72,20 @@ Widget _buildImage() {
 // 🏷️ Título + precio
 //
 class _TitleSection extends StatelessWidget {
-  const _TitleSection();
+  final Map<String, String> food;
+
+  const _TitleSection({required this.food});
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          "Bowl Fit de Pollo",
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
+        Text(food["name"]!, style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 5),
-        const Text(
-          "S/ 18.90",
-          style: TextStyle(
+        Text(
+          food["price"]!,
+          style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
             color: AppColors.primaryDark,
@@ -92,7 +100,9 @@ class _TitleSection extends StatelessWidget {
 // 💪 Macros
 //
 class _MacroSection extends StatelessWidget {
-  const _MacroSection();
+  final Map<String, String> food;
+
+  const _MacroSection({required this.food});
 
   @override
   Widget build(BuildContext context) {
@@ -103,11 +113,11 @@ class _MacroSection extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
-        children: const [
-          _MacroItem(label: "Proteína", value: "35g"),
-          _MacroItem(label: "Carbohidratos", value: "20g"),
-          _MacroItem(label: "Grasas", value: "10g"),
-          _MacroItem(label: "Calorías", value: "450 kcal"),
+        children: [
+          _MacroItem(label: "Proteína", value: food["protein"]!),
+          _MacroItem(label: "Carbohidratos", value: food["carbs"]!),
+          _MacroItem(label: "Grasas", value: food["fats"]!),
+          _MacroItem(label: "Calorías", value: food["calories"]!),
         ],
       ),
     );
@@ -121,10 +131,7 @@ class _MacroItem extends StatelessWidget {
   final String label;
   final String value;
 
-  const _MacroItem({
-    required this.label,
-    required this.value,
-  });
+  const _MacroItem({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
@@ -133,10 +140,7 @@ class _MacroItem extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            style: const TextStyle(color: AppColors.textPrimary),
-          ),
+          Text(label, style: const TextStyle(color: AppColors.textPrimary)),
           Text(
             value,
             style: const TextStyle(
@@ -178,10 +182,36 @@ class _BenefitsSection extends StatelessWidget {
 }
 
 //
-// 🛒 Botón inferior
+// 🛒 BOTÓN (ÚNICA PARTE MODIFICADA)
 //
-class _AddToCartButton extends StatelessWidget {
-  const _AddToCartButton();
+class _AddToCartButton extends StatefulWidget {
+  final Map<String, String> food;
+
+  const _AddToCartButton({required this.food});
+
+  @override
+  State<_AddToCartButton> createState() => _AddToCartButtonState();
+}
+
+class _AddToCartButtonState extends State<_AddToCartButton> {
+  int quantity = 1;
+
+  void addToCart() {
+    final index = cartItems.indexWhere(
+      (item) => item["name"] == widget.food["name"],
+    );
+
+    if (index != -1) {
+      cartItems[index]["quantity"] += quantity;
+    } else {
+      cartItems.add({...widget.food, "quantity": quantity});
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const CartScreen()),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -189,9 +219,36 @@ class _AddToCartButton extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       color: Colors.white,
       child: SafeArea(
-        child: ElevatedButton(
-          onPressed: () {},
-          child: const Text("Agregar al carrito"),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 🔢 selector cantidad
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconButton(
+                  onPressed: () {
+                    if (quantity > 1) setState(() => quantity--);
+                  },
+                  icon: const Icon(Icons.remove_circle),
+                ),
+                Text(quantity.toString(), style: const TextStyle(fontSize: 18)),
+                IconButton(
+                  onPressed: () {
+                    setState(() => quantity++);
+                  },
+                  icon: const Icon(Icons.add_circle),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 8),
+
+            ElevatedButton(
+              onPressed: addToCart,
+              child: Text("Agregar ($quantity) al carrito"),
+            ),
+          ],
         ),
       ),
     );
